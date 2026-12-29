@@ -6,6 +6,7 @@ a minor version may change how commands behave.
 ## Unreleased
 
 ### Added
+- Clues for missing Python and Node packages, including scoped Node packages.
 - Clues for Python `UnicodeEncodeError: 'ascii' codec` errors and shell
   `setlocale` warnings, leading with `LC_ALL` updates or unsetting `LC_ALL`
   and keeping warnings from hiding more specific clues such as a missing
