@@ -6,6 +6,8 @@ a minor version may change how commands behave.
 ## Unreleased
 
 ### Added
+- A clue when a script is there, but the program on its `#!` line is not
+  (by @SamsonEnochRepos).
 - `whynot sudo` checks how a command copes with the variables that sudo changes, without
   calling sudo or changing accounts (by @priyanshusharan-cmd).
 - A clue for certificate errors from curl, Go and Python, with a separate one for an
