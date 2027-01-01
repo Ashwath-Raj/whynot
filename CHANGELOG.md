@@ -42,6 +42,9 @@ a minor version may change how commands behave.
   together. It no longer tests the same mix of differences twice (by @Kukzze).
 
 ### Fixed
+- A long error line from your command, such as one that starts with a very long path,
+  is now shortened in the middle, so the reason at its end still shows
+  (by @anubrat1606, #156).
 - A program on a disk mounted with `noexec` no longer gets the advice to use
   `chmod`. The clue names the disk instead (by @SamsonEnochRepos).
 - `diff` and `--list` now say when PATH has the same folders in a different order, or
