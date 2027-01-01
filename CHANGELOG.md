@@ -6,6 +6,8 @@ a minor version may change how commands behave.
 ## Unreleased
 
 ### Added
+- Startup file and line hints for Bun, Deno and conda environment folders that are
+  missing from PATH (by @piyushkumarr16).
 - A clue that names the variable when a shell says it is not set, for bash,
   dash, zsh and BusyBox messages (#102).
 - A clue when a program may be damaged or built for another processor or
