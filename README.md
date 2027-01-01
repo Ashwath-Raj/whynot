@@ -269,6 +269,9 @@ shell, the time zone, whether there is a terminal, umask, and the open-file limi
   runs code with `cmd`, unless `SHELL` names another shell. A folder in `WHYNOT_DIR`
   is only as private as the one it is in.
 
+Each "Not explained" answer has its own next step: see
+[docs/answers.md](docs/answers.md).
+
 ## In scripts
 
 Add `--yes` to skip the question and `--json` for output a program can read. In
