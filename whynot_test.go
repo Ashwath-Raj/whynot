@@ -625,3 +625,152 @@ fi
 		}
 	})
 }
+
+func TestPathHomeLiteral(t *testing.T) {
+	t.Parallel()
+
+	// Test that notes includes the warning about $HOME when PATH factor has $HOME in Bad (failing PATH)
+	factors := []Factor{
+		{
+			Kind: "env",
+			Name: "PATH",
+			Add:  []string{"/root/bin"},
+			Bad:  ptr(joinPath([]string{"/usr/bin", "/bin", "$HOME/bin"})),
+			Good: ptr(joinPath([]string{"/usr/bin", "/bin", "/root/bin"})),
+		},
+	}
+
+	notesOut := notes(factors, Result{}, Context{}, "", false)
+	foundWarning := false
+	for _, note := range notesOut {
+		if strings.Contains(note, "PATH holds the text") && strings.Contains(note, "$HOME") {
+			foundWarning = true
+			break
+		}
+	}
+	if !foundWarning {
+		t.Errorf("expected warning about $HOME in PATH, got: %v", notesOut)
+	}
+
+	// Test ${HOME} prefix
+	factors2 := []Factor{
+		{
+			Kind: "env",
+			Name: "PATH",
+			Add:  []string{"/root/bin"},
+			Bad:  ptr(joinPath([]string{"/usr/bin", "/bin", "${HOME}/bin"})),
+			Good: ptr(joinPath([]string{"/usr/bin", "/bin", "/root/bin"})),
+		},
+	}
+
+	notesOut2 := notes(factors2, Result{}, Context{}, "", false)
+	foundWarning2 := false
+	for _, note := range notesOut2 {
+		if strings.Contains(note, "PATH holds the text") && strings.Contains(note, "${HOME}") {
+			foundWarning2 = true
+			break
+		}
+	}
+	if !foundWarning2 {
+		t.Errorf("expected warning about ${HOME} in PATH, got: %v", notesOut2)
+	}
+
+	// Test ~ prefix
+	factors3 := []Factor{
+		{
+			Kind: "env",
+			Name: "PATH",
+			Add:  []string{"/root/bin"},
+			Bad:  ptr(joinPath([]string{"/usr/bin", "/bin", "~/bin"})),
+			Good: ptr(joinPath([]string{"/usr/bin", "/bin", "/root/bin"})),
+		},
+	}
+
+	notesOut3 := notes(factors3, Result{}, Context{}, "", false)
+	foundWarning3 := false
+	for _, note := range notesOut3 {
+		if strings.Contains(note, "PATH holds the text") && strings.Contains(note, "~/bin") {
+			foundWarning3 = true
+			break
+		}
+	}
+	if !foundWarning3 {
+		t.Errorf("expected warning about ~/bin in PATH, got: %v", notesOut3)
+	}
+
+	// Test $PATH prefix
+	factors4 := []Factor{
+		{
+			Kind: "env",
+			Name: "PATH",
+			Add:  []string{"/root/bin"},
+			Bad:  ptr(joinPath([]string{"/usr/bin", "/bin", "$PATH/bin"})),
+			Good: ptr(joinPath([]string{"/usr/bin", "/bin", "/root/bin"})),
+		},
+	}
+
+	notesOut4 := notes(factors4, Result{}, Context{}, "", false)
+	foundWarning4 := false
+	for _, note := range notesOut4 {
+		if strings.Contains(note, "PATH holds the text") && strings.Contains(note, "$PATH") {
+			foundWarning4 = true
+			break
+		}
+	}
+	if !foundWarning4 {
+		t.Errorf("expected warning about $PATH in PATH, got: %v", notesOut4)
+	}
+
+	// Test normal PATH without $HOME doesn't get warning
+	factors5 := []Factor{
+		{
+			Kind: "env",
+			Name: "PATH",
+			Add:  []string{"/home/user/bin"},
+			Bad:  ptr(joinPath([]string{"/usr/bin", "/bin"})),
+			Good: ptr(joinPath([]string{"/usr/bin", "/bin", "/home/user/bin"})),
+		},
+	}
+
+	notesOut5 := notes(factors5, Result{}, Context{}, "", false)
+	for _, note := range notesOut5 {
+		if strings.Contains(note, "PATH holds the text") {
+			t.Errorf("unexpected warning for normal PATH: %s", note)
+		}
+	}
+}
+
+// TestPathHomeLiteralExplained tests the full explain flow with a PATH containing $HOME.
+// It records a pass and a fail, runs explain, and checks the Why: line and the fix.
+func TestPathHomeLiteralExplained(t *testing.T) {
+	t.Parallel()
+	needsUnix(t, "programs without an extension")
+
+	b := newBox(t)
+	b.write("old/tool", "#!/bin/sh\nexit 1\n")
+	b.write("new/tool", "#!/bin/sh\nexit 0\n")
+	b.write("job.sh", "#!/bin/sh\ntool\n")
+	const why = "which cron does not replace"
+	for _, c := range []struct {
+		good, bad string
+		want      []string
+		warns     bool
+	}{
+		{"/usr/bin:/bin:@/new", "$HOME/bin:/usr/bin:/bin", []string{"export PATH=/usr/bin:/bin:@/new\n"}, true},
+		{"@/new:/usr/bin:/bin", "$HOME/bin:@/old:@/new:/usr/bin:/bin", []string{"PATH also has @/old where it fails", "export PATH=@/new:/usr/bin:/bin\n"}, true},
+		{"/usr/bin:/bin:@/new", "/usr/bin:/bin", []string{"export PATH=/usr/bin:/bin:@/new\n"}, false},
+	} {
+		at := func(s string) string { return strings.ReplaceAll(s, "@", b.dir) }
+		b.whynot(side{env: []string{"PATH=" + at(c.good)}}, "record", "-o", "good.json", "--", "./job.sh")
+		b.whynot(side{env: []string{"PATH=" + at(c.bad)}}, "record", "-o", "bad.json", "--", "./job.sh")
+		out, code := b.whynot(side{}, "explain", "--yes", "good.json", "bad.json")
+		for _, w := range c.want {
+			if code != 0 || !strings.Contains(out, at(w)) {
+				t.Errorf("%s: exit %d, missing %q\n%s", c.bad, code, w, out)
+			}
+		}
+		if strings.Contains(out, why) != c.warns {
+			t.Errorf("%s: warning shown = %v, want %v\n%s", c.bad, !c.warns, c.warns, out)
+		}
+	}
+}
