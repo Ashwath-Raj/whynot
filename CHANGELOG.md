@@ -6,6 +6,8 @@ a minor version may change how commands behave.
 ## Unreleased
 
 ### Added
+- JSON reports include an unproven `clue` and a list of `odd_characters` in the script
+  (by @raunaksahahere).
 - When a command is not found here either, the report suggests `./` for a program in
   this folder, or says that only your own shell knows an alias or a function
   (by @sankariganesh).

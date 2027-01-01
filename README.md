@@ -283,6 +283,9 @@ Add `--yes` to skip the question and `--json` for output a program can read. In
 For `whynot cron --yes --json -- date +%F`, it also warns that cron treats
 `%` as a line break. BusyBox cron treats it literally.
 
+The `clue` string and `odd_characters` list give unproven hints, separate from
+`causes`. They are `""` and `[]` when there are no hints.
+
 | Exit code | `cron`, `ci`, `ssh` | `explain` |
 | --- | --- | --- |
 | 0 | it works there | cause found |
