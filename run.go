@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -49,60 +50,46 @@ func (t *tail) String() string {
 	return string(bytes.ToValidUTF8(b, []byte("?")))
 }
 
-// lookPath finds a program the way a shell in that context would.
-func lookPath(name, path, cwd string) (string, error) {
-	_, full, err := findProgram(name, path, cwd)
-	return full, err
+// splitPath splits PATH, or another list of folders, for this system.
+func splitPath(s string) []string { return splitPathOf(runtime.GOOS, s) }
+
+// splitPathOf splits it the way the system does that it was recorded on, which
+// can be another one than this.
+func splitPathOf(goos, s string) []string {
+	if goos == "" { // a recording that does not say
+		goos = runtime.GOOS
+	}
+	if goos != "windows" {
+		return strings.Split(s, ":") // an empty part means the current folder
+	}
+	// A folder can be in quotes, with a ; in its name. Empty parts mean nothing.
+	var parts []string
+	start, quoted := 0, false
+	for i := 0; i <= len(s); i++ {
+		switch {
+		case i < len(s) && s[i] == '"':
+			quoted = !quoted
+		case i == len(s) || (s[i] == ';' && !quoted):
+			if p := s[start:i]; strings.Trim(p, `" `) != "" {
+				parts = append(parts, p)
+			}
+			start = i + 1
+		}
+	}
+	return parts
 }
 
-// findProgram also returns the path a shell would run it by. A script sees that
-// one as $0, so "./job.sh" must not turn into a full path.
-func findProgram(name, path, cwd string) (typed, full string, err error) {
-	abs := func(p string) string {
-		if filepath.IsAbs(p) {
-			return p
-		}
-		return filepath.Join(cwd, p)
-	}
-	if strings.Contains(name, "/") {
-		p := abs(name)
-		if _, err := os.Stat(p); err != nil {
-			return "", "", fmt.Errorf("%s: No such file or directory", name)
-		}
-		if !executable(p) {
-			return "", "", fmt.Errorf("%s: Permission denied", name)
-		}
-		return name, p, nil
-	}
-	denied := false
-	for _, d := range strings.Split(path, ":") {
-		if d == "" {
-			d = "."
-		}
-		typed := strings.TrimSuffix(d, "/") + "/" + name
-		p := abs(typed)
-		if executable(p) {
-			return typed, p, nil
-		}
-		if st, err := os.Stat(p); err == nil && st.Mode().IsRegular() {
-			denied = true
-		}
-	}
-	if denied {
-		return "", "", fmt.Errorf("%s: Permission denied", name)
-	}
-	return "", "", fmt.Errorf("%s: command not found", name)
+// lookPath finds a program the way a shell in that context would.
+func lookPath(name string, c Context) (string, error) {
+	_, full, err := findProgram(name, c)
+	return full, err
 }
 
 func (c Context) argv() []string {
 	if c.Script == "" {
 		return c.Argv
 	}
-	sh := c.Env["SHELL"]
-	if sh == "" {
-		sh = "/bin/sh"
-	}
-	return []string{sh, "-c", c.Script}
+	return scriptArgv(c)
 }
 
 // resolve returns the full path of the program a command runs.
@@ -115,7 +102,7 @@ func program(c Context) (typed, full string, err error) {
 	if !c.hasCommand() {
 		return "", "", errors.New("there is no command")
 	}
-	return findProgram(c.argv()[0], searchPath(c.Env), c.Cwd)
+	return findProgram(c.argv()[0], c)
 }
 
 func startCode(err error) int {
@@ -178,7 +165,7 @@ func isBinary(path string) bool {
 func startCmd(c Context, build func(path string, args []string) *exec.Cmd, path string) (*exec.Cmd, error) {
 	args := c.argv()
 	cmd := build(path, args)
-	err := cmd.Start()
+	err := start(cmd, c)
 	if errors.Is(err, syscall.ENOEXEC) {
 		if full, err := resolve(c); err == nil && isBinary(full) {
 			return cmd, fmt.Errorf("%s: %w", args[0], errBinary)

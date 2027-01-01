@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -23,6 +24,12 @@ type Factor struct {
 	Front  bool     // for PATH: they must come first
 	Drop   []string // for PATH: only these folders are in the way
 	apply  func(*Context)
+	from   [2]string // the systems Good and Bad were recorded on
+}
+
+// dirs splits both sides of a difference in PATH.
+func (f Factor) dirs() (good, bad []string) {
+	return splitPathOf(f.from[0], *f.Good), splitPathOf(f.from[1], *f.Bad)
 }
 
 // Report is what an explanation found.
@@ -94,6 +101,7 @@ func missingPaths(v string) bool {
 //
 // With raw set, nothing is replaced, for showing differences without running.
 func compare(good, bad Snapshot, host string, now map[string]string, raw bool) (g, b Context, factors []Factor, untested, unchecked []string) {
+	good, bad, now = sameNames(good, bad, now)
 	g, b = good.Context.clone(), bad.Context.clone()
 	differentHost := good.Host != bad.Host || good.OS != bad.OS
 	adjustForHost := !raw && differentHost
@@ -177,7 +185,7 @@ func compare(good, bad Snapshot, host string, now map[string]string, raw bool) (
 			}
 		}
 		hidden := secret[k] || has(good.Redacted, k) || has(bad.Redacted, k)
-		factors = append(factors, Factor{Kind: "env", Name: k, Good: gv, Bad: bv, Hidden: hidden, apply: func(c *Context) {
+		factors = append(factors, Factor{Kind: "env", Name: k, Good: gv, Bad: bv, Hidden: hidden, from: [2]string{good.OS, bad.OS}, apply: func(c *Context) {
 			if gv == nil {
 				delete(c.Env, k)
 			} else {
@@ -208,6 +216,11 @@ func compare(good, bad Snapshot, host string, now map[string]string, raw bool) (
 	if g.TTY != b.TTY {
 		v := g.TTY
 		factors = append(factors, Factor{Kind: "tty", Name: "terminal", Good: ptr(ttyText(g.TTY)), Bad: ptr(ttyText(b.TTY)), apply: func(c *Context) { c.TTY = v }})
+	}
+	if good.OS == "windows" { // which has no umask and no open-file limit
+		g.Umask, g.NoFile = b.Umask, b.NoFile
+	} else if bad.OS == "windows" {
+		b.Umask, b.NoFile = g.Umask, g.NoFile
 	}
 	if g.Umask != b.Umask {
 		v := g.Umask
@@ -279,6 +292,38 @@ func compare(good, bad Snapshot, host string, now map[string]string, raw bool) (
 		untested = append(untested, fmt.Sprintf("program: %s vs %s", good.Program, bad.Program))
 	}
 	return
+}
+
+// sameNames gives each variable one name in two recordings from Windows, which
+// ignores case: PowerShell has SystemRoot where Git Bash has SYSTEMROOT.
+func sameNames(good, bad Snapshot, now map[string]string) (Snapshot, Snapshot, map[string]string) {
+	if good.OS != "windows" || bad.OS != "windows" {
+		return good, bad, now
+	}
+	first := map[string]string{}
+	name := func(k string) string {
+		if _, ok := first[strings.ToUpper(k)]; !ok {
+			first[strings.ToUpper(k)] = k
+		}
+		return first[strings.ToUpper(k)]
+	}
+	vars := func(env map[string]string) map[string]string {
+		out := make(map[string]string, len(env))
+		for _, k := range slices.Sorted(maps.Keys(env)) {
+			out[name(k)] = env[k]
+		}
+		return out
+	}
+	names := func(list []string) []string {
+		out := make([]string, len(list))
+		for i, k := range list {
+			out[i] = name(k)
+		}
+		return out
+	}
+	good.Context.Env, good.Redacted = vars(good.Context.Env), names(good.Redacted)
+	bad.Context.Env, bad.Redacted = vars(bad.Context.Env), names(bad.Redacted)
+	return good, bad, vars(now)
 }
 
 // ddmin shrinks a set that passes to a smaller one that still passes and that
@@ -519,7 +564,7 @@ var notFound = []*regexp.Regexp{
 func lostProgram(output string, fixed Context) string {
 	for _, re := range notFound {
 		for _, m := range re.FindAllStringSubmatch(output, -1) {
-			if _, err := lookPath(m[1], searchPath(fixed.Env), fixed.Cwd); err == nil {
+			if _, err := lookPath(m[1], fixed); err == nil {
 				return m[1]
 			}
 		}

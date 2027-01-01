@@ -29,6 +29,9 @@ a minor version may change how commands behave.
   when `TERM` is not set (by @SamsonEnochRepos).
 - The GitHub Action exposes `exit-code` and `clue` for later steps.
   `whynot summary --clue-file FILE` also saves the clue separately (by @sam2900).
+- `record`, `env`, `diff` and `explain --list` work on Windows, also for batch files.
+  whynot cannot run a command again there yet, so `explain` cannot find a cause, and
+  `cron`, `ci` and `ssh` do not work (by @Kukzze).
 - Clues for Python `UnicodeEncodeError: 'ascii' codec` errors and shell
   `setlocale` warnings, leading with `LC_ALL` updates or unsetting `LC_ALL`
   and keeping warnings from hiding more specific clues such as a missing
