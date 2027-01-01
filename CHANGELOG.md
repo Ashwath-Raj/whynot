@@ -36,6 +36,10 @@ a minor version may change how commands behave.
   and keeping warnings from hiding more specific clues such as a missing
   program. Thanks to Rishi Yadav (@Rishi9105), in #142.
 
+### Changed
+- whynot runs your command fewer times when two or more differences cause a failure
+  together. It no longer tests the same mix of differences twice (by @Kukzze).
+
 ### Fixed
 - Shell values with octal escapes now round-trip when the escaped byte is
   followed by a digit (by @Aditya-ha11).
