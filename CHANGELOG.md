@@ -6,6 +6,8 @@ a minor version may change how commands behave.
 ## Unreleased
 
 ### Added
+- When the log offers no clue, `whynot summary` explains exit 137 (SIGKILL)
+  and exit 143 (SIGTERM) (by @NabilcodHu7360, #63).
 - Unknown commands now suggest a close command name without running it
   (by @abarnaanbazhagan2727, #68).
 - A clue when a server cannot be reached: a name that could not be looked up, or a
