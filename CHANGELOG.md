@@ -42,6 +42,8 @@ a minor version may change how commands behave.
   together. It no longer tests the same mix of differences twice (by @Kukzze).
 
 ### Fixed
+- `diff` and `--list` now say when PATH has the same folders in a different order, or
+  lists one a different number of times (by @jay23606, #97).
 - A command that sudo runs is no longer treated as one over ssh, and gets fixes that
   fit sudo (by @s1reyash, #99).
 - Startup file clues for fish also look in `conf.d`, and no longer say that only a
