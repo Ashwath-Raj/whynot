@@ -6,6 +6,8 @@ a minor version may change how commands behave.
 ## Unreleased
 
 ### Added
+- A clue for certificate errors from curl, Go and Python, with a separate one for an
+  expired certificate. It never suggests switching the check off (by @riju-talk).
 - JSON reports include an unproven `clue` and a list of `odd_characters` in the script
   (by @raunaksahahere).
 - When a command is not found here either, the report suggests `./` for a program in
