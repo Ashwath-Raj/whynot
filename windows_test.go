@@ -492,7 +492,7 @@ func TestNamesIgnoreCaseOnWindows(t *testing.T) {
 func TestNotOnWindowsYet(t *testing.T) {
 	t.Parallel()
 	b := windowsBox(t, "job.exe")
-	for _, place := range []string{"cron", "ci", "ssh"} {
+	for _, place := range []string{"cron", "ci", "ssh", "sudo"} {
 		if out, code := b.native(side{}, place, "--yes", "--", `.\job.exe`, "show"); code != 2 || !strings.Contains(out, place+" does not work on Windows yet") {
 			t.Errorf("%s: exit %d\n%s", place, code, out)
 		}

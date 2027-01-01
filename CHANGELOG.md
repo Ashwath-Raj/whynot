@@ -6,6 +6,8 @@ a minor version may change how commands behave.
 ## Unreleased
 
 ### Added
+- `whynot sudo` checks how a command copes with the variables that sudo changes, without
+  calling sudo or changing accounts (by @priyanshusharan-cmd).
 - A clue for certificate errors from curl, Go and Python, with a separate one for an
   expired certificate. It never suggests switching the check off (by @riju-talk).
 - JSON reports include an unproven `clue` and a list of `odd_characters` in the script
@@ -29,7 +31,7 @@ a minor version may change how commands behave.
 - The GitHub Action exposes `exit-code` and `clue` for later steps.
   `whynot summary --clue-file FILE` also saves the clue separately (by @sam2900).
 - `record`, `explain`, `env` and `diff` work on Windows, also for batch files. Test
-  runs have no terminal there, and `cron`, `ci` and `ssh` do not work yet (by @Kukzze).
+  runs have no terminal there, and `cron`, `ci`, `ssh` and `sudo` do not work yet (by @Kukzze).
 - Clues for Python `UnicodeEncodeError: 'ascii' codec` errors and shell
   `setlocale` warnings, leading with `LC_ALL` updates or unsetting `LC_ALL`
   and keeping warnings from hiding more specific clues such as a missing

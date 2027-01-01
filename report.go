@@ -519,6 +519,10 @@ func crontabValue(v string) (line string, ok bool) {
 }
 
 func (p printer) report(r Report, recordedExit int, recordedErr string) {
+	if r.BadPlace == "sudo" && r.works(recordedExit) {
+		p.f("The command passed in the simulated sudo environment (%s).\n", runs(r.Runs))
+		return
+	}
 	switch r.Status {
 	case "found":
 		lost := lostProgram(r.Failure.Output, r.Fixed)

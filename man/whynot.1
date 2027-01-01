@@ -6,11 +6,11 @@
 .Nd find out why a command works here but not there
 .Sh SYNOPSIS
 .Nm
-.Cm cron | ci | ssh
+.Cm cron | ci | ssh | sudo
 .Op Ar options
 .Fl - Ar command
 .Nm
-.Cm cron | ci | ssh
+.Cm cron | ci | ssh | sudo
 .Op Ar options
 .Fl c Ar code
 .Nm
@@ -59,7 +59,7 @@ before
 Fish reads those files at startup even in non-interactive shells.
 When multiple files set the same variable, no source is named.
 .Pp
-.Cm cron , ci , ssh
+.Cm cron , ci , ssh , sudo
 and
 .Cm explain
 run your command many times, often 20 to 50.
@@ -77,6 +77,12 @@ can point to the shell startup file and line that added them.
 .It Cm ci
 Check it against a clean CI machine: UTC time, only basic programs, and the top
 folder of the Git checkout.
+.It Cm sudo
+Simulate sudo variables with placeholders for caller details.
+Keep the current folder and terminal.
+Local rules can differ. On macOS the default PATH is unknown and left unchanged.
+The command runs as your account and cannot test root permissions.
+Only use commands that do not elevate privileges.
 .It Cm ssh
 Check it as
 .Ql ssh host command
