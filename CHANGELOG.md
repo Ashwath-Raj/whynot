@@ -42,6 +42,8 @@ a minor version may change how commands behave.
   together. It no longer tests the same mix of differences twice (by @Kukzze).
 
 ### Fixed
+- A program on a disk mounted with `noexec` no longer gets the advice to use
+  `chmod`. The clue names the disk instead (by @SamsonEnochRepos).
 - `diff` and `--list` now say when PATH has the same folders in a different order, or
   lists one a different number of times (by @jay23606, #97).
 - A command that sudo runs is no longer treated as one over ssh, and gets fixes that
