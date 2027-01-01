@@ -524,6 +524,9 @@ func narrowPath(e *experiment, bad Context, causes []Factor, i int) Factor {
 	f := causes[i]
 	badPath := searchPath(bad.Env)
 	have := splitPath(badPath)
+	// Remove broken folders ($HOME, ${HOME}, $PATH, ~) from the failing PATH before building extra.
+	// These are not expanded by cron and should not appear in the suggested PATH.
+	have = slices.DeleteFunc(have, hasBrokenPathPrefix)
 	good := splitPath(*f.Good)
 	var missing, extra []string
 	for _, d := range good { // "" is the current folder

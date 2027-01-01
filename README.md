@@ -116,6 +116,11 @@ whynot diff ci.json              # here
 Both `diff` and `--list` show a `machine` line when the host name, operating
 system or processor differs.
 
+Use `whynot diff --json ci.json` for a script, or `whynot diff --json first.json second.json`
+to compare two saved setups. Each item in `differences` gives `kind`, `name`, `first`
+and `second` in the text report's order. An unset value is `null`, secrets are
+hidden, and no differences gives `[]`.
+
 Or put `whynot env` at the top of a CI job to print its setup, with secrets hidden.
 
 **The command asks a question?** Nobody can answer it in cron or CI, and whynot
@@ -202,6 +207,9 @@ from the command, so pass it through `env` and quote it in the shell.
 The Action uses `whynot summary --clue-file FILE` to save the clue separately
 from the Markdown report. With an older whynot that lacks this option, the
 report still works and the `clue` output is empty.
+
+When the log offers no clue, exit 137 suggests SIGKILL (often a memory limit),
+and exit 143 suggests SIGTERM (such as a cancellation or timeout).
 
 Good to know:
 
@@ -318,7 +326,8 @@ before you share it, and only run `explain` on recordings you trust, because it
 runs the command inside them.
 
 Recordings stay in `~/.whynot`, readable only by you. `whynot clean` deletes
-them. Nothing is ever sent anywhere. If you set `WHYNOT_DIR`, give whynot a
+them, and `whynot clean --older-than 7d` only those made more than seven days
+ago. Nothing is ever sent anywhere. If you set `WHYNOT_DIR`, give whynot a
 folder of its own: it makes that folder private, and leaves out recordings that
 belong to another account.
 

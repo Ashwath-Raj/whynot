@@ -347,6 +347,17 @@ func notes(causes []Factor, failure Result, good Context, place string, local bo
 				out = append(out, fmt.Sprintf("That folder belongs to one version from %s. Update the path when you change version.", m))
 			}
 		}
+		// Check for PATH folders with literal $HOME, ${HOME}, $PATH, or ~
+		// These appear in the failing PATH (f.Bad), not in f.Add (which are missing folders)
+		if f.Name == "PATH" && f.Bad != nil {
+			badPath := splitPath(*f.Bad)
+			for _, d := range badPath {
+				if hasBrokenPathPrefix(d) {
+					out = append(out, fmt.Sprintf("PATH holds the text %q, which cron does not replace. Write the full path.", d))
+					break
+				}
+			}
+		}
 	}
 	return out
 }
@@ -373,6 +384,12 @@ func versionedBy(dir string) string {
 		}
 	}
 	return ""
+}
+
+// hasBrokenPathPrefix checks if a PATH folder has a literal $HOME, ${HOME}, $PATH, or ~ prefix.
+// These are not expanded by cron and indicate a configuration problem.
+func hasBrokenPathPrefix(dir string) bool {
+	return strings.HasPrefix(dir, "$HOME") || strings.HasPrefix(dir, "${HOME}") || strings.HasPrefix(dir, "$PATH") || strings.HasPrefix(dir, "~")
 }
 
 var (
