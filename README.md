@@ -137,6 +137,10 @@ code, and the job's summary page shows the end of the output and a likely
 cause. With one failing run there is no proof, so it is labeled a clue.
 For example, if `timeout` or `nohup` cannot find a program, the clue names it.
 
+When a command is not found, the report suggests `./` for an
+executable in the current directory. It also explains that aliases and shell functions are
+only available in the interactive shell.
+
 **The command runs once.** The action never uses `explain` or `cron`, so it is
 safe for a deploy.
 

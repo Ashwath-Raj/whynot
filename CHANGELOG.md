@@ -6,6 +6,9 @@ a minor version may change how commands behave.
 ## Unreleased
 
 ### Added
+- When a command is not found here either, the report suggests `./` for a program in
+  this folder, or says that only your own shell knows an alias or a function
+  (by @sankariganesh).
 - Startup file and line hints for Bun, Deno and conda environment folders that are
   missing from PATH (by @piyushkumarr16).
 - A clue that names the variable when a shell says it is not set, for bash,
