@@ -5,16 +5,6 @@ a minor version may change how commands behave.
 
 ## Unreleased
 
-### Fixed
-- Recording and replay agree on exit 126 when a script interpreter path
-  runs through a regular file or a symlink loop. A missing interpreter
-  still reports 127 (#161).
-- `diff` and `--list` now show differences in host name, operating system
-  and processor (#98).
-- `whynot cron --json` includes the warning about `%` in `setup_notes` when
-  you pass a command directly. BusyBox cron has no such warning.
-  Fixed by Muhammad Usama (@MUHAMMADUSAMA64874) in #100.
-
 ### Added
 - A clue that names the variable when a shell says it is not set, for bash,
   dash, zsh and BusyBox messages (#102).
@@ -41,6 +31,16 @@ a minor version may change how commands behave.
   together. It no longer tests the same mix of differences twice (by @Kukzze).
 
 ### Fixed
+- Startup file clues for fish also look in `conf.d`, and no longer say that only a
+  terminal loads fish's files (by @kushagraks-io).
+- Recording and replay agree on exit 126 when a script interpreter path
+  runs through a regular file or a symlink loop. A missing interpreter
+  still reports 127 (#161).
+- `diff` and `--list` now show differences in host name, operating system
+  and processor (#98).
+- `whynot cron --json` includes the warning about `%` in `setup_notes` when
+  you pass a command directly. BusyBox cron has no such warning.
+  Fixed by Muhammad Usama (@MUHAMMADUSAMA64874) in #100.
 - Shell values with octal escapes now round-trip when the escaped byte is
   followed by a digit (by @Aditya-ha11).
 - Shell values beginning with `=` are quoted safely for Zsh.
