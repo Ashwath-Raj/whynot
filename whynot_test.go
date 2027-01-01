@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"io"
 	"math/rand/v2"
@@ -467,11 +468,160 @@ func TestListMachineDifferences(t *testing.T) {
 }
 
 func TestPrintedValuesAreSafe(t *testing.T) {
-	if s := clean("a\033[31mb\x07", 50); strings.ContainsAny(s, "\033\x07") {
+	if s := clean("a\u001b[31mb\x07", 50); strings.ContainsAny(s, "\u001b\x07") {
 		t.Errorf("%q", s)
 	}
 	needsUnix(t, "quotes for a Unix shell")
 	if s := shellQuote("a'b c"); s != `'a'\''b c'` {
 		t.Error(s)
 	}
+}
+
+func TestExplainWithListNames(t *testing.T) {
+	t.Run("explain with pass and fail names finds cause", func(t *testing.T) {
+		t.Parallel()
+		b := newBox(t)
+		b.write("job.sh", `#!/bin/sh
+if [ -n "$TEST_VAR" ]; then
+    echo "works"
+    exit 0
+else
+    echo "fails"
+    exit 1
+fi
+`)
+
+		// Record both runs
+		b.whynot(side{env: []string{"TEST_VAR=1"}}, "record", "--", "./job.sh")
+		b.whynot(side{}, "record", "--", "./job.sh")
+
+		// Get names from list --json
+		out, _ := b.whynot(side{}, "list", "--json")
+		var recordings []struct {
+			ID       string `json:"id"`
+			ExitCode int    `json:"exit_code"`
+		}
+		if err := json.Unmarshal([]byte(out), &recordings); err != nil {
+			t.Fatalf("failed to parse list --json: %v", err)
+		}
+
+		var passName, failName string
+		for _, rec := range recordings {
+			if rec.ExitCode == 0 && passName == "" {
+				passName = rec.ID
+			} else if rec.ExitCode != 0 && failName == "" {
+				failName = rec.ID
+			}
+		}
+
+		// Test explain with names from list
+		out, code := b.whynot(side{}, "explain", "--yes", passName, failName)
+		if code != 0 {
+			t.Errorf("explain exit %d: %s", code, out)
+		}
+		if !strings.Contains(out, "TEST_VAR is not set where it fails") {
+			t.Errorf("expected clue about TEST_VAR, got: %s", out)
+		}
+	})
+
+	t.Run("explain with names in wrong order gives same answer", func(t *testing.T) {
+		t.Parallel()
+		b := newBox(t)
+		b.write("job.sh", `#!/bin/sh
+if [ -n "$TEST_VAR" ]; then
+    echo "works"
+    exit 0
+else
+    echo "fails"
+    exit 1
+fi
+`)
+
+		b.whynot(side{env: []string{"TEST_VAR=1"}}, "record", "--", "./job.sh")
+		b.whynot(side{}, "record", "--", "./job.sh")
+
+		out, _ := b.whynot(side{}, "list", "--json")
+		var recordings []struct {
+			ID       string `json:"id"`
+			ExitCode int    `json:"exit_code"`
+		}
+		json.Unmarshal([]byte(out), &recordings)
+
+		var passName, failName string
+		for _, rec := range recordings {
+			if rec.ExitCode == 0 && passName == "" {
+				passName = rec.ID
+			} else if rec.ExitCode != 0 && failName == "" {
+				failName = rec.ID
+			}
+		}
+
+		// Test with names in reverse order
+		out, code := b.whynot(side{}, "explain", "--yes", failName, passName)
+		if code != 0 {
+			t.Errorf("explain exit %d: %s", code, out)
+		}
+		if !strings.Contains(out, "TEST_VAR is not set where it fails") {
+			t.Errorf("expected clue about TEST_VAR, got: %s", out)
+		}
+	})
+
+	t.Run("explain with non-existent name exits with 2", func(t *testing.T) {
+		t.Parallel()
+		b := newBox(t)
+		b.write("job.sh", `#!/bin/sh
+if [ -n "$TEST_VAR" ]; then
+    echo "works"
+    exit 0
+else
+    echo "fails"
+    exit 1
+fi
+`)
+
+		// Record both runs first
+		b.whynot(side{env: []string{"TEST_VAR=1"}}, "record", "--", "./job.sh")
+		b.whynot(side{}, "record", "--", "./job.sh")
+
+		// Get a valid recording name
+		out, _ := b.whynot(side{}, "list", "--json")
+		var recordings []struct {
+			ID       string `json:"id"`
+			ExitCode int    `json:"exit_code"`
+		}
+		json.Unmarshal([]byte(out), &recordings)
+
+		var passName string
+		for _, rec := range recordings {
+			if rec.ExitCode == 0 && passName == "" {
+				passName = rec.ID
+				break
+			}
+		}
+
+		// Test explain with one valid and one non-existent name
+		out, code := b.whynot(side{}, "explain", "--yes", passName, "nonexistent-name")
+		if code != 2 {
+			t.Errorf("expected exit 2, got %d: %s", code, out)
+		}
+		if !strings.Contains(out, "no recording called") || !strings.Contains(out, "nonexistent-name") {
+			t.Errorf("expected error about nonexistent name, got: %s", out)
+		}
+	})
+
+	t.Run("list with no recordings exits with 0", func(t *testing.T) {
+		t.Parallel()
+		b := newBox(t)
+		out, code := b.whynot(side{}, "list", "--json")
+		if code != 0 {
+			t.Errorf("expected exit 0, got %d: %s", code, out)
+		}
+		var recordings []struct {
+			ID string `json:"id"`
+		}
+		json.Unmarshal([]byte(out), &recordings)
+		if len(recordings) != 0 {
+			t.Errorf("expected empty list, got %d recordings", len(recordings))
+		}
+	})
 }
