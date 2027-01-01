@@ -330,7 +330,9 @@ func notes(causes []Factor, failure Result, good Context, place string, local bo
 		if local {
 			if at := whereSet(f, good); at != "" {
 				why := "Only a terminal loads that file."
-				if filepath.Base(good.Env["SHELL"]) == "fish" {
+				if place == "sudo" {
+					why = "sudo removes most environment variables and can reset PATH when sudoers sets secure_path."
+				} else if filepath.Base(good.Env["SHELL"]) == "fish" {
 					why = "Fish reads that file at startup, even without a terminal."
 				} else if place == "ssh" {
 					why = "A command over ssh does not get that far."

@@ -40,6 +40,8 @@ a minor version may change how commands behave.
   together. It no longer tests the same mix of differences twice (by @Kukzze).
 
 ### Fixed
+- A command that sudo runs is no longer treated as one over ssh, and gets fixes that
+  fit sudo (by @s1reyash, #99).
 - Startup file clues for fish also look in `conf.d`, and no longer say that only a
   terminal loads fish's files (by @kushagraks-io).
 - Recording and replay agree on exit 126 when a script interpreter path

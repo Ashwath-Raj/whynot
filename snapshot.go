@@ -216,7 +216,9 @@ func detectPlace(env map[string]string) string {
 		return "ci"
 	case hasParent("cron", "crond"):
 		return "cron"
-	case !isTerminal(os.Stdin) && (env["SSH_CONNECTION"] != "" || hasParent("su", "sudo", "runuser")):
+	case !isTerminal(os.Stdin) && (env["SUDO_COMMAND"] != "" || hasParent("sudo")):
+		return "sudo"
+	case !isTerminal(os.Stdin) && (env["SSH_CONNECTION"] != "" || hasParent("su", "runuser")):
 		return "ssh"
 	case env["INVOCATION_ID"] != "" && !isTerminal(os.Stdin):
 		return "systemd"
